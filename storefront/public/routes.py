@@ -5,9 +5,10 @@ from email.message import EmailMessage
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from markupsafe import escape
+from sqlalchemy.orm import joinedload, selectinload
 
 from ..extensions import db
-from ..models import FAQ, Category, Enquiry, Product
+from ..models import FAQ, Category, Enquiry, Media, Product, ProductImage
 from ..security import client_ip, rate_limited
 from ..settings_schema import EMAIL_RE
 from ..site import get_site
@@ -18,10 +19,18 @@ log = logging.getLogger("storefront.public")
 ENQUIRY_LIMITS = {"name": 100, "email": 200, "phone": 40, "items": 2000, "location": 200}
 
 
+# Load images (without the image bytes) and categories up front, so pages don't run a query per product.
+CARD_LOAD = (
+    selectinload(Product.images).joinedload(ProductImage.media).defer(Media.data),
+    joinedload(Product.category),
+)
+
+
 def _catalogue():
     categories = Category.query.order_by(Category.position, Category.name).all()
     products = (
-        Product.query.filter_by(visible=True)
+        Product.query.options(*CARD_LOAD)
+        .filter_by(visible=True)
         .order_by(Product.featured.desc(), Product.position, Product.created_at.desc())
         .all()
     )
@@ -68,7 +77,12 @@ def home():
         products=products,
         store_data=_store_data(site, products),
         faqs=faqs,
+        has_faq=bool(faqs),
     )
+
+
+def _has_faq() -> bool:
+    return db.session.query(FAQ.query.filter_by(visible=True).exists()).scalar()
 
 
 PRODUCT_REF = re.compile(r"(\d{1,9})(?:-[a-z0-9-]*)?")
@@ -86,7 +100,8 @@ def product(ref: str):
     if ref != canonical:
         return redirect(url_for("public.product", ref=canonical), code=301)
     site = get_site()
-    others = Product.query.filter(Product.visible.is_(True), Product.id != p.id)
+    catalogue = _catalogue()[1]
+    others = Product.query.options(*CARD_LOAD).filter(Product.visible.is_(True), Product.id != p.id)
     related = []
     if p.category_id:
         related = others.filter_by(category_id=p.category_id).order_by(Product.position, Product.id).limit(4).all()
@@ -99,7 +114,8 @@ def product(ref: str):
         product=p,
         related=related,
         abs_images=[request.url_root.rstrip("/") + img.media.url for img in p.images],
-        store_data=_store_data(site, _catalogue()[1]),
+        store_data=_store_data(site, catalogue),
+        has_faq=_has_faq(),
     )
 
 

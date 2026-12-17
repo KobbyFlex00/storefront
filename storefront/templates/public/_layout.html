@@ -9,7 +9,7 @@
   </a>
   <nav class="nav-links" id="nav-links" aria-label="Main">
     <a href="{{ home }}#shop">Shop</a>
-    {% if site.show_faq %}<a href="{{ home }}#faq">FAQ</a>{% endif %}
+    {% if site.show_faq and has_faq %}<a href="{{ home }}#faq">FAQ</a>{% endif %}
     <a href="{{ home }}#order">Order</a>
     <a href="#contact">Contact</a>
   </nav>
@@ -34,7 +34,7 @@
     </div>
     <div>
       <p class="footer-h">Explore</p>
-      <a href="{{ home }}#shop">Shop</a><a href="{{ home }}#order">Order</a>{% if site.show_faq %}<a href="{{ home }}#faq">FAQ</a>{% endif %}
+      <a href="{{ home }}#shop">Shop</a><a href="{{ home }}#order">Order</a>{% if site.show_faq and has_faq %}<a href="{{ home }}#faq">FAQ</a>{% endif %}
     </div>
     <div>
       <p class="footer-h">Connect</p>
@@ -61,10 +61,12 @@
       <p id="quick-desc" class="desc"></p>
       <div class="buy" data-buy>
         <div class="size-pick" role="radiogroup" aria-label="Size" data-sizes></div>
+        {% if site.enable_cart %}
         <div class="qty-row">
           <span class="qty-label">Qty</span>
           <div class="stepper"><button type="button" data-qty="-1" aria-label="Fewer">−</button><output data-qty-value>1</output><button type="button" data-qty="1" aria-label="More">+</button></div>
         </div>
+        {% endif %}
         <p class="hint" role="alert" data-hint></p>
         {% if site.enable_cart %}<button class="btn btn-block" type="button" data-add>Add to bag</button>{% endif %}
         <a class="btn btn-outline btn-block" href="{{ home }}#order" data-ask>Ask about this piece</a>

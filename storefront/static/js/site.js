@@ -67,18 +67,29 @@
   }
 
   // ---------------------------------------------------------------- dialogs (animated open/close)
+  // A close in progress, per dialog, so reopening mid-animation can cancel it.
+  const pendingClose = new WeakMap();
+  function cancelClose(d) {
+    const cancel = pendingClose.get(d);
+    if (cancel) cancel();
+    d.classList.remove("closing");
+  }
   function openDialog(d) {
     if (!d) return;
-    d.classList.remove("closing");
+    cancelClose(d);
     if (d.open) return;
     if (typeof d.showModal === "function") d.showModal();
     else d.setAttribute("open", "");
   }
   function closeDialog(d) {
     if (!d || !d.open || d.classList.contains("closing")) return;
-    const finish = () => {
+    const stop = () => {
       d.removeEventListener("animationend", onEnd);
       clearTimeout(timer);
+      pendingClose.delete(d);
+    };
+    const finish = () => {
+      stop();
       d.classList.remove("closing");
       if (typeof d.close === "function") d.close();
       else d.removeAttribute("open");
@@ -89,6 +100,7 @@
     if (reduceMotion) return finish();
     d.classList.add("closing");
     d.addEventListener("animationend", onEnd);
+    pendingClose.set(d, stop);
     timer = setTimeout(() => { if (d.classList.contains("closing")) finish(); }, 400); // safety net
   }
   $$("dialog").forEach((d) => {
@@ -405,8 +417,24 @@
       return [];
     }
   }
+  // Another tab may have changed the bag: always start a change from what is stored.
+  let storageWorks = true;
+  function update(change) {
+    if (storageWorks) bag = load();
+    change();
+    save();
+  }
+  function changeQty(id, size, delta) {
+    update(() => {
+      const i = bag.findIndex((l) => l.id === id && l.size === size);
+      if (i < 0) return;
+      bag[i].qty += delta;
+      if (bag[i].qty < 1) bag.splice(i, 1);
+      else bag[i].qty = clamp(bag[i].qty, 1, 20);
+    });
+  }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) { /* private mode: bag lasts this visit */ }
+    try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) { storageWorks = false; /* bag lasts this visit */ }
     render();
   }
   function total() { return bag.reduce((sum, l) => sum + byId.get(l.id).price * l.qty, 0); }
@@ -414,10 +442,11 @@
 
   function addToBag(p, size, qty) {
     if (!data.cart) return;
-    const existing = bag.find((l) => l.id === p.id && l.size === size);
-    if (existing) existing.qty = clamp(existing.qty + qty, 1, 20);
-    else bag.push({ id: p.id, size: size, qty: qty });
-    save();
+    update(() => {
+      const existing = bag.find((l) => l.id === p.id && l.size === size);
+      if (existing) existing.qty = clamp(existing.qty + qty, 1, 20);
+      else bag.push({ id: p.id, size: size, qty: qty });
+    });
     const badge = $("#cart-count");
     if (badge && !reduceMotion) {
       badge.classList.remove("bump");
@@ -441,7 +470,7 @@
     }
     const list = $("#cart-lines");
     list.replaceChildren();
-    bag.forEach((l, i) => {
+    bag.forEach((l) => {
       const p = byId.get(l.id);
       const li = el("li", "line");
       if (p.images[0]) {
@@ -465,8 +494,8 @@
       minus.type = plus.type = "button";
       minus.setAttribute("aria-label", l.qty === 1 ? "Remove " + p.name : "One fewer " + p.name);
       plus.setAttribute("aria-label", "One more " + p.name);
-      minus.addEventListener("click", () => { l.qty -= 1; if (l.qty < 1) bag.splice(i, 1); save(); });
-      plus.addEventListener("click", () => { l.qty = clamp(l.qty + 1, 1, 20); save(); });
+      minus.addEventListener("click", () => changeQty(l.id, l.size, -1));
+      plus.addEventListener("click", () => changeQty(l.id, l.size, 1));
       const out = el("output", null, String(l.qty));
       qty.append(minus, out, plus);
       info.appendChild(qty);
@@ -493,6 +522,9 @@
 
   if (data.cart && cartDialog) {
     bag = load();
+    window.addEventListener("storage", (e) => {
+      if (e.key === KEY || e.key === null) { bag = load(); render(); }
+    });
     window.__storefrontMessage = whatsappMessage; // used by the end-to-end test
     const openBag = () => { render(); openDialog(cartDialog); };
     const opener = $("#cart-open");

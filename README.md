@@ -83,7 +83,7 @@ Money goes straight from Paystack to the client's bank or MoMo account. The stor
 2. **Deploy**: in Render, go to **New → Blueprint** and pick this repo. When asked, paste:
    - `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct)
    - `ADMIN_USERNAME` and a long `ADMIN_PASSWORD`
-   - `ALLOWED_HOSTS`: the client's domain(s) plus the `*.onrender.com` hostname Render gives you
+   - `ALLOWED_HOSTS` (required): the client's domain(s) plus the `.onrender.com` hostname Render gives you
    - Your three `SUPERADMIN_*` values (same in every store)
    - The client's `PAYSTACK_SECRET_KEY` (optional; see above)
    - Optional `SMTP_*` to email enquiries (a Gmail app password works)

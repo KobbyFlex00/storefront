@@ -21,6 +21,9 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         app.config.update(config_overrides)
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY must be set when STOREFRONT_ENV=production")
+    if app.config.get("PRODUCTION") and not app.config.get("ALLOWED_HOSTS"):
+        # Canonical links, sitemap and social tags are built from the Host header: pin it in production.
+        raise RuntimeError("ALLOWED_HOSTS must be set when STOREFRONT_ENV=production")
     if app.config.get("PRODUCTION") and app.debug:
         raise RuntimeError("Never run with debug mode in production")
 

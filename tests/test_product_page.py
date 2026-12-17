@@ -112,3 +112,60 @@ def test_home_cards_link_to_product_pages(client):
     p = _product()
     html = client.get("/").get_data(as_text=True)
     assert f'href="/p/{p.id}-rose-wrap"' in html
+
+
+def test_faq_links_hidden_without_visible_faqs(client):
+    from storefront.models import FAQ
+    p = _product()
+    db.session.add(FAQ(question="Hidden?", answer="Yes", visible=False))
+    db.session.commit()
+    for url in ("/", f"/p/{p.id}-rose-wrap"):
+        assert "#faq" not in client.get(url).get_data(as_text=True), url
+    db.session.add(FAQ(question="Shipping?", answer="Yes", visible=True))
+    db.session.commit()
+    for url in ("/", f"/p/{p.id}-rose-wrap"):
+        assert "#faq" in client.get(url).get_data(as_text=True), url
+
+
+def test_qty_stepper_only_with_cart(client):
+    from storefront.models import Setting
+    p = _product()
+    db.session.add(Setting(key="enable_cart", value="0"))
+    db.session.commit()
+    for url in ("/", f"/p/{p.id}-rose-wrap"):
+        assert "data-qty-value" not in client.get(url).get_data(as_text=True), url
+
+
+def test_product_page_query_count(app, client):
+    """Queries for the product and home pages must not grow with the catalogue (no N+1)."""
+    from sqlalchemy import event
+
+    from storefront.models import Media, ProductImage
+    cat = Category(name="Tops", slug="tops")
+    db.session.add(cat)
+
+    def add_products(n):
+        for i in range(n):
+            prod = Product(name=f"Top {i}", price_minor=1000, category=cat)
+            media = Media(content_type="image/webp", data=b"x", size=1)
+            prod.images.append(ProductImage(media=media, position=0))
+            db.session.add(prod)
+        db.session.commit()
+
+    def count():
+        p = Product.query.first()
+        statements = []
+        listener = lambda *a: statements.append(a[2])  # noqa: E731
+        event.listen(db.engine, "before_cursor_execute", listener)
+        try:
+            assert client.get(f"/p/{p.id}-{p.slug}").status_code == 200
+            assert client.get("/").status_code == 200
+        finally:
+            event.remove(db.engine, "before_cursor_execute", listener)
+        return len(statements)
+
+    add_products(3)
+    count()  # warm-up: first requests also load one-off data
+    small = count()
+    add_products(10)
+    assert count() <= small  # fewer is fine: related products may need one query less

@@ -94,3 +94,16 @@ def test_production_requires_secret(monkeypatch):
 def test_allowed_hosts(app, client):
     app.config["ALLOWED_HOSTS"] = ["myshop.com"]
     assert client.get("/", headers={"Host": "evil.com"}).status_code == 400
+
+
+def test_production_requires_allowed_hosts(monkeypatch):
+    from storefront.config import Config
+    monkeypatch.setattr(Config, "SECRET_KEY", "x" * 32)
+    monkeypatch.setattr(Config, "PRODUCTION", True)
+    monkeypatch.setattr(Config, "ALLOWED_HOSTS", [])
+    try:
+        create_app()
+    except RuntimeError as e:
+        assert "ALLOWED_HOSTS" in str(e)
+    else:
+        raise AssertionError("expected RuntimeError")

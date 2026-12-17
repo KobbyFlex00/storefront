@@ -46,10 +46,12 @@
           {% for s in p.size_list %}<button type="button" class="size" role="radio" aria-checked="false" data-size="{{ s }}">{{ s }}</button>{% endfor %}
         </div>
         {% endif %}
+        {% if site.enable_cart %}
         <div class="qty-row" hidden data-js-only>
           <span class="qty-label">Qty</span>
           <div class="stepper"><button type="button" data-qty="-1" aria-label="Fewer">−</button><output data-qty-value>1</output><button type="button" data-qty="1" aria-label="More">+</button></div>
         </div>
+        {% endif %}
         <p class="hint" role="alert" data-hint>{% if p.sold_out %}This piece is sold out. Ask us about a restock or made-to-order.{% endif %}</p>
         {% if site.enable_cart %}<button class="btn btn-block" type="button" data-add hidden data-js-only {% if p.sold_out %}disabled{% endif %}>{{ 'Sold out' if p.sold_out else 'Add to bag' }}</button>{% endif %}
         {% if site.whatsapp_link() %}
