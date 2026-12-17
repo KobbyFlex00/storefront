@@ -1,0 +1,111 @@
+{% extends "public/_layout.html" %}
+{% from "public/_macros.html" import icon, product_card with context %}
+{% block nav_class %} nav-over{% endblock %}
+{% block content %}
+  <section class="hero">
+    <div class="hero-media">
+      {% if site.hero_video %}
+      <video autoplay muted loop playsinline {% if site.hero_image %}poster="{{ site.hero_image }}"{% endif %}>
+        <source src="{{ site.hero_video }}">
+      </video>
+      {% elif site.hero_image %}
+      <img src="{{ site.hero_image }}" alt="">
+      {% endif %}
+    </div>
+    <div class="hero-copy" data-hero>
+      <p class="eyebrow">{{ site.hero_eyebrow }}</p>
+      <h1>{{ site.hero_title }}</h1>
+      <a class="btn btn-light" href="#shop">{{ site.hero_cta }} {{ icon('arrow') }}</a>
+    </div>
+  </section>
+
+  {% if site.show_intro %}
+  <section class="intro wrap" data-reveal>
+    {% if site.intro_image %}<img class="intro-img" src="{{ site.intro_image }}" alt="" loading="lazy">{% endif %}
+    <div>
+      <p class="eyebrow">{{ site.intro_kicker }}</p>
+      <h2>{{ site.intro_title }}</h2>
+      {% for para in site.intro_body.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="shop wrap" id="shop">
+    <div class="section-head" data-reveal>
+      <h2>{{ site.shop_title }}</h2>
+      <p>{{ site.shop_subtitle }}</p>
+    </div>
+    {% if products %}
+    <div class="toolbar" data-reveal>
+      {% if categories|length > 1 %}
+      <div class="filters" role="group" aria-label="Filter by category">
+        <button type="button" class="chip active" data-filter="" aria-pressed="true">All</button>
+        {% for c in categories %}<button type="button" class="chip" data-filter="{{ c.slug }}" aria-pressed="false">{{ c.name }}</button>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="tools" hidden data-js-only>
+        <label class="search">{{ icon('search') }}<span class="sr">Search</span><input type="search" id="shop-search" placeholder="Search pieces" maxlength="60" autocomplete="off"></label>
+        <label class="sort"><span class="sr">Sort</span>
+          <select id="shop-sort">
+            <option value="featured">Featured</option>
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p class="result-count sr" id="result-count" aria-live="polite"></p>
+    <div class="grid" id="grid">
+      {% for p in products %}{{ product_card(p, site, loop.index0) }}{% endfor %}
+    </div>
+    <div class="empty" id="no-results" hidden><p>No pieces match that search.</p><button type="button" class="btn btn-outline" id="clear-search">Show everything</button></div>
+    {% else %}
+    <p class="empty">New pieces are coming soon.</p>
+    {% endif %}
+  </section>
+
+  {% if site.show_faq and faqs %}
+  <section class="faq wrap" id="faq" data-reveal>
+    <div class="section-head"><h2>{{ site.faq_title }}</h2></div>
+    {% for f in faqs %}
+    <details>
+      <summary>{{ f.question }}</summary>
+      {% for para in f.answer.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}
+    </details>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if site.show_cta %}
+  <section class="band" data-reveal>
+    <h2>{{ site.cta_title }}</h2>
+    <a class="btn btn-light" href="#order">{{ site.cta_button }} {{ icon('arrow') }}</a>
+  </section>
+  {% endif %}
+
+  <section class="order wrap" id="order" data-reveal>
+    <div>
+      <h2>{{ site.order_title }}</h2>
+      {% for para in site.order_body.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}
+      {% if site.whatsapp_link() %}
+      <a class="btn btn-wa" href="{{ site.whatsapp_link('Hi ' ~ site.store_name ~ '! I would like to place an order.') }}" target="_blank" rel="noopener noreferrer">{{ icon('whatsapp') }} Chat with us on WhatsApp</a>
+      {% endif %}
+    </div>
+    <form class="enquiry" method="post" action="{{ url_for('public.enquiry') }}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<p class="flash flash-{{ cat }}" role="status">{{ msg }}</p>{% endfor %}
+      {% endwith %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
+      <div class="row">
+        <label>Phone <input name="phone" required maxlength="40" inputmode="tel" autocomplete="tel"></label>
+        <label><span>Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="200" autocomplete="email"></label>
+      </div>
+      <label>What would you like to order? <textarea name="items" id="enquiry-items" required maxlength="2000" rows="4" placeholder="Item name, size, colour…"></textarea></label>
+      <label>Delivery location <input name="location" maxlength="200" autocomplete="address-level2"></label>
+      <button class="btn" type="submit">Send order enquiry {{ icon('arrow') }}</button>
+    </form>
+  </section>
+{% endblock %}
