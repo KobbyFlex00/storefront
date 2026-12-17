@@ -49,6 +49,7 @@
   onScroll();
 
   // ---------------------------------------------------------------- reveal on scroll
+  document.documentElement.classList.add("js-ready"); // turns off the CSS reveal fallback
   const revealables = $$("[data-reveal]");
   if (reduceMotion || !("IntersectionObserver" in window)) {
     revealables.forEach((n) => n.classList.add("in"));
@@ -76,14 +77,19 @@
   function closeDialog(d) {
     if (!d || !d.open || d.classList.contains("closing")) return;
     const finish = () => {
+      d.removeEventListener("animationend", onEnd);
+      clearTimeout(timer);
       d.classList.remove("closing");
       if (typeof d.close === "function") d.close();
       else d.removeAttribute("open");
     };
+    // Only the dialog's own closing animation counts (child animations bubble up too).
+    const onEnd = (e) => { if (e.target === d && d.classList.contains("closing")) finish(); };
+    let timer = 0;
     if (reduceMotion) return finish();
     d.classList.add("closing");
-    d.addEventListener("animationend", finish, { once: true });
-    setTimeout(() => { if (d.classList.contains("closing")) finish(); }, 400); // safety net
+    d.addEventListener("animationend", onEnd);
+    timer = setTimeout(() => { if (d.classList.contains("closing")) finish(); }, 400); // safety net
   }
   $$("dialog").forEach((d) => {
     d.addEventListener("click", (e) => {
