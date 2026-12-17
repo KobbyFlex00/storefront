@@ -147,7 +147,7 @@ class Enquiry(db.Model):
 
 
 class RateEvent(db.Model):
-    """One row per rate-limited action; shared across gunicorn workers via the database."""
+    """One row per rate-limited action; shared across server instances via the database."""
 
     id = db.Column(db.Integer, primary_key=True)
     bucket = db.Column(db.String(120), nullable=False, index=True)

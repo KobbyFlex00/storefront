@@ -14,7 +14,7 @@ from ..settings_schema import EMAIL_RE
 from ..site import get_site
 
 bp = Blueprint("public", __name__)
-log = logging.getLogger("storefront.public")
+log = logging.getLogger("storefront.shop")
 
 ENQUIRY_LIMITS = {"name": 100, "email": 200, "phone": 40, "items": 2000, "location": 200}
 
@@ -72,7 +72,7 @@ def home():
     categories, products = _catalogue()
     faqs = FAQ.query.filter_by(visible=True).order_by(FAQ.position, FAQ.id).all()
     return render_template(
-        "public/home.html",
+        "shop/home.html",
         categories=categories,
         products=products,
         store_data=_store_data(site, products),
@@ -110,7 +110,7 @@ def product(ref: str):
         extra = others.order_by(Product.featured.desc(), Product.position, Product.id).limit(8).all()
         related += [r for r in extra if r.id not in seen][: 4 - len(related)]
     return render_template(
-        "public/product.html",
+        "shop/product.html",
         product=p,
         related=related,
         abs_images=[request.url_root.rstrip("/") + img.media.url for img in p.images],

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python vercel_build.py",
+  "functions": {
+    "wsgi.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{tests/**,docs/**,.env.example,requirements-dev.txt,ruff.toml}"
+    }
+  }
+}

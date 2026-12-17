@@ -197,7 +197,7 @@ def done():
             _confirm(order, _api("GET", "/transaction/verify/" + quote(reference, safe="")), "return")
         except PaystackError as exc:
             log.warning("Verify failed for %s: %s", reference, exc)
-    return render_template("public/order_done.html", order=order)
+    return render_template("shop/order_done.html", order=order)
 
 
 @bp.route("/paystack/webhook", methods=["POST"])

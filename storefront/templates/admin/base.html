@@ -8,7 +8,7 @@
   {% if site.favicon %}<link rel="icon" href="{{ site.favicon }}">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
 </head>
-<body>
+<body data-upload-limit="{{ config.MAX_CONTENT_LENGTH }}">
 {% if current_user.is_authenticated %}
 <header class="top">
   <a class="logo" href="{{ url_for('admin.home') }}">{{ site.store_name }} <span>{{ 'Support mode' if current_user.is_super else 'Admin' }}</span></a>

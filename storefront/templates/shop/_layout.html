@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "public/_macros.html" import icon, gallery with context %}
+{% from "shop/_macros.html" import icon, gallery with context %}
 {% set home = url_for('public.home') %}
 {% block body %}
 <a class="skip" href="#main">Skip to content</a>
@@ -109,5 +109,5 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span>{% if site.enable_cart %}<button type="button" id="toast-action">View bag</button>{% endif %}</div>
 <dialog class="zoom" id="zoom" aria-label="Zoomed photo"><button class="icon-btn close" type="button" data-close aria-label="Close">{{ icon('close') }}</button><img id="zoom-img" alt=""></dialog>
 
-{% include "public/_store_script.html" %}
+{% include "shop/_store_script.html" %}
 {% endblock %}

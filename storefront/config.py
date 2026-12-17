@@ -13,12 +13,35 @@ def _database_url(name: str = "DATABASE_URL") -> str:
     return url
 
 
+def _is_production() -> bool:
+    # A deployed Vercel site (production or preview) always runs with production settings.
+    return os.environ.get("STOREFRONT_ENV", "development") == "production" or os.environ.get("VERCEL_ENV") in (
+        "production",
+        "preview",
+    )
+
+
+def _allowed_hosts() -> list[str]:
+    hosts = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+    # Vercel sets this to the project's production domain; it comes from Vercel, not from the request.
+    vercel_domain = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "").strip().lower()
+    if vercel_domain and vercel_domain not in hosts:
+        hosts.append(vercel_domain)
+    return hosts
+
+
+def _upload_limit_bytes() -> int:
+    # Vercel refuses request bodies over 4.5 MB, so stay under that there unless told otherwise.
+    default = "4" if os.environ.get("VERCEL") else "16"
+    return int(os.environ.get("MAX_UPLOAD_MB", default)) * 1024 * 1024
+
+
 def _flag(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).lower() in ("1", "true", "yes", "on")
 
 
 class Config:
-    PRODUCTION = os.environ.get("STOREFRONT_ENV", "development") == "production"
+    PRODUCTION = _is_production()
     SECRET_KEY = os.environ.get("SECRET_KEY") or ("" if PRODUCTION else "dev-only-insecure-key")
     SQLALCHEMY_DATABASE_URI = _database_url()
     # Neon's pooled URL (PgBouncer) serves the app; Alembic migrations use the direct URL when set.
@@ -39,8 +62,8 @@ class Config:
     WTF_CSRF_TIME_LIMIT = 60 * 60 * 8
 
     # Upload limits (OWASP A04): images are re-encoded, videos capped.
-    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_UPLOAD_MB", "16")) * 1024 * 1024
-    MAX_VIDEO_BYTES = 15 * 1024 * 1024
+    MAX_CONTENT_LENGTH = _upload_limit_bytes()
+    MAX_VIDEO_BYTES = min(15 * 1024 * 1024, MAX_CONTENT_LENGTH)
 
     # Optional SMTP for emailing enquiries to the store owner.
     SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
@@ -59,5 +82,6 @@ class Config:
     PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "").strip()
     PAYSTACK_API = "https://api.paystack.co"
 
-    # Comma-separated list of hostnames the site answers on (blocks Host-header attacks). Empty = any.
-    ALLOWED_HOSTS = [h.strip().lower() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+    # Comma-separated list of hostnames the site answers on (blocks Host-header attacks). Empty = any,
+    # which production refuses. On Vercel the project's production domain is added automatically.
+    ALLOWED_HOSTS = _allowed_hosts()
