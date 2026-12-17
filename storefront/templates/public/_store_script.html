@@ -1,0 +1,5 @@
+<script type="application/json" id="store-data" nonce="{{ csp_nonce }}">{{ dict(store_data,
+  paystack=paystack_ready(site),
+  checkoutUrl=url_for('payments.checkout'),
+  csrf=csrf_token())|tojson }}</script>
+<script src="{{ url_for('static', filename='js/site.js') }}" nonce="{{ csp_nonce }}" defer></script>

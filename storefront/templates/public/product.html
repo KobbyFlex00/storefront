@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · {{ site.store_name }}{% endblock %}
+{% block body %}
+<main><h1>{{ product.name }}</h1><p class="price">{{ site.money(product.current_price_minor) }}</p></main>
+{% endblock %}

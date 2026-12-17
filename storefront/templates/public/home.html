@@ -220,15 +220,5 @@
 </dialog>
 {% endif %}
 
-<script type="application/json" id="store-data" nonce="{{ csp_nonce }}">{{ {
-  "products": product_data,
-  "currency": currency_symbol,
-  "store": site.store_name,
-  "whatsapp": site.raw('whatsapp'),
-  "cart": site.enable_cart,
-  "paystack": paystack_ready(site),
-  "checkoutUrl": url_for('payments.checkout'),
-  "csrf": csrf_token()
-}|tojson }}</script>
-<script src="{{ url_for('static', filename='js/site.js') }}" nonce="{{ csp_nonce }}" defer></script>
+{% include "public/_store_script.html" %}
 {% endblock %}
