@@ -10,7 +10,11 @@ Built to be deployed once per client: one codebase, many stores.
 
 **Storefront (public)**
 - Hero with video or image, brand story, a "Shop the edit" grid with category filters, FAQ, a closing banner, order section and footer
-- Product quick view with a photo gallery, size picker and quantity
+- Product quick view, plus a **page for every product** (`/p/12-rose-wrap-dress`) that customers can share on WhatsApp/Instagram and Google can index (own title, link preview, Product structured data, listed in `sitemap.xml`)
+- Swipeable photo galleries with thumbnails and tap-to-zoom
+- Search and sort (featured, newest, price) alongside the category filters
+- Slide-out bag with quantity steppers, an "added to bag" confirmation and a sticky "View bag" bar on phones
+- Smooth entrance and scroll animations (switched off for visitors who ask their device for reduced motion); everything still works with JavaScript off
 - **Bag → WhatsApp checkout**: an itemised message with sizes, quantities, total and delivery location
 - **Pay online with Paystack**: card and Mobile Money (MTN MoMo, Telecel Cash, AirtelTigo, M-Pesa…) in GHS, NGN, KES, ZAR or USD
 - Enquiry form (saved to the dashboard, optionally emailed to the owner)
@@ -113,4 +117,3 @@ Uploaded images and videos are stored in the database, so a store has no externa
 ## Roadmap ideas
 
 - Multiple stores served from one deployment
-- Product detail pages for SEO

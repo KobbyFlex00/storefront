@@ -14,6 +14,7 @@ from ..models import FAQ, AdminUser, AuditLog, Category, Enquiry, Media, Order, 
 from ..security import audit
 from ..settings_schema import GROUPS, clean
 from ..site import get_site, save_settings
+from ..text import slugify
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -24,12 +25,8 @@ def _require_login():
     """Every admin route requires a signed-in owner, even if a route forgets a decorator (OWASP A01)."""
 
 
-def _slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60] or "item"
-
-
 def _unique_slug(name: str, exclude_id: int | None = None) -> str:
-    base = _slugify(name)
+    base = slugify(name)
     slug, n = base, 2
     while (c := Category.query.filter_by(slug=slug).first()) and c.id != exclude_id:
         slug, n = f"{base}-{n}", n + 1

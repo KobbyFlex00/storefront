@@ -5,6 +5,7 @@ from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
+from .text import slugify
 
 
 def utcnow() -> datetime:
@@ -107,6 +108,14 @@ class Product(db.Model):
     @property
     def on_sale(self) -> bool:
         return self.current_price_minor != self.price_minor
+
+    @property
+    def slug(self) -> str:
+        return slugify(self.name)
+
+    @property
+    def url_path(self) -> str:
+        return f"/p/{self.id}-{self.slug}"
 
 
 class ProductImage(db.Model):
