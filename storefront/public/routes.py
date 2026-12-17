@@ -4,6 +4,7 @@ import smtplib
 from email.message import EmailMessage
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
+from markupsafe import escape
 
 from ..extensions import db
 from ..models import FAQ, Category, Enquiry, Product
@@ -98,6 +99,7 @@ def product(ref: str):
         "public/product.html",
         product=p,
         related=related,
+        abs_images=[request.url_root.rstrip("/") + img.media.url for img in p.images],
         store_data=_store_data(site, [p, *related], complete=False),
     )
 
@@ -171,11 +173,14 @@ def robots():
 
 @bp.route("/sitemap.xml")
 def sitemap():
-    home_url = url_for("public.home", _external=True)
+    urls = [url_for("public.home", _external=True)]
+    for p in Product.query.filter_by(visible=True).order_by(Product.id):
+        urls.append(url_for("public.product", ref=f"{p.id}-{p.slug}", _external=True))
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        f"<url><loc>{home_url}</loc></url></urlset>"
+        + "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
+        + "</urlset>"
     )
     return Response(body, mimetype="application/xml")
 

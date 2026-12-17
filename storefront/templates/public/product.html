@@ -1,5 +1,78 @@
-{% extends "base.html" %}
-{% block title %}{{ product.name }} · {{ site.store_name }}{% endblock %}
-{% block body %}
-<main><h1>{{ product.name }}</h1><p class="price">{{ site.money(product.current_price_minor) }}</p></main>
+{% extends "public/_layout.html" %}
+{% from "public/_macros.html" import icon, gallery, product_card with context %}
+{% set p = product %}
+{% set urls = p.images|map(attribute='media')|map(attribute='url')|list %}
+{% block title %}{{ p.name }} · {{ site.store_name }}{% endblock %}
+{% block description %}{{ (p.description or site.seo_description)|truncate(160, True, '…') }}{% endblock %}
+{% block og %}
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ p.name }} · {{ site.store_name }}">
+  <link rel="canonical" href="{{ url_for('public.product', ref=p.id ~ '-' ~ p.slug, _external=True) }}">
+  <meta property="og:url" content="{{ url_for('public.product', ref=p.id ~ '-' ~ p.slug, _external=True) }}">
+  {% if abs_images %}<meta property="og:image" content="{{ abs_images[0] }}">{% endif %}
+  <script type="application/ld+json" nonce="{{ csp_nonce }}">{{ {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": p.name,
+    "description": p.description,
+    "image": abs_images,
+    "brand": {"@type": "Brand", "name": site.store_name},
+    "offers": {
+      "@type": "Offer",
+      "url": url_for('public.product', ref=p.id ~ '-' ~ p.slug, _external=True),
+      "price": "%d.%02d"|format(p.current_price_minor // 100, p.current_price_minor % 100),
+      "priceCurrency": site.raw('currency'),
+      "availability": "https://schema.org/OutOfStock" if p.sold_out else "https://schema.org/InStock"
+    }
+  }|tojson }}</script>
+{% endblock %}
+{% block content %}
+<article class="pdp wrap" data-pdp="{{ p.id }}">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ home }}#shop">Shop</a>
+    {% if p.category %}<span aria-hidden="true">/</span><a href="{{ home }}#shop" data-filter-link="{{ p.category.slug }}">{{ p.category.name }}</a>{% endif %}
+    <span aria-hidden="true">/</span><span aria-current="page">{{ p.name }}</span>
+  </nav>
+  <div class="pdp-grid">
+    {{ gallery(urls, p.name, 'pdp-gallery') }}
+    <div class="pdp-info">
+      {% if p.sold_out %}<span class="tag tag-dark tag-inline">Sold out</span>{% elif p.on_sale %}<span class="tag tag-inline">Sale</span>{% elif p.featured %}<span class="tag tag-inline">New</span>{% endif %}
+      <h1>{{ p.name }}</h1>
+      <p class="price price-lg">{{ site.money(p.current_price_minor) }}{% if p.on_sale %} <s>{{ site.money(p.price_minor) }}</s>{% endif %}</p>
+      <div class="buy" data-buy data-product-id="{{ p.id }}">
+        {% if p.size_list %}
+        <p class="buy-label">Size</p>
+        <div class="size-pick" role="radiogroup" aria-label="Size" data-sizes>
+          {% for s in p.size_list %}<button type="button" class="size" role="radio" aria-checked="false" data-size="{{ s }}">{{ s }}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="qty-row" hidden data-js-only>
+          <span class="qty-label">Qty</span>
+          <div class="stepper"><button type="button" data-qty="-1" aria-label="Fewer">−</button><output data-qty-value>1</output><button type="button" data-qty="1" aria-label="More">+</button></div>
+        </div>
+        <p class="hint" role="alert" data-hint>{% if p.sold_out %}This piece is sold out. Ask us about a restock or made-to-order.{% endif %}</p>
+        {% if site.enable_cart %}<button class="btn btn-block" type="button" data-add hidden data-js-only {% if p.sold_out %}disabled{% endif %}>{{ 'Sold out' if p.sold_out else 'Add to bag' }}</button>{% endif %}
+        {% if site.whatsapp_link() %}
+        <a class="btn btn-wa btn-block" href="{{ site.whatsapp_link('Hi ' ~ site.store_name ~ '! I\'m interested in ' ~ p.name ~ ' (' ~ url_for('public.product', ref=p.id ~ '-' ~ p.slug, _external=True) ~ ')') }}" target="_blank" rel="noopener noreferrer">{{ icon('whatsapp') }} Ask on WhatsApp</a>
+        {% else %}
+        <a class="btn btn-outline btn-block" href="{{ home }}#order">Ask about this piece</a>
+        {% endif %}
+      </div>
+      {% if p.description %}
+      <div class="pdp-desc">{% for para in p.description.split('\n') if para.strip() %}<p>{{ para }}</p>{% endfor %}</div>
+      {% endif %}
+      <ul class="pdp-notes">
+        {% if p.size_list %}<li>{{ icon('check') }} Sizes {{ p.size_list|join(', ') }}</li>{% endif %}
+        <li>{{ icon('check') }} Order online or on WhatsApp</li>
+        {% if site.location %}<li>{{ icon('check') }} Based in {{ site.location }}</li>{% endif %}
+      </ul>
+    </div>
+  </div>
+</article>
+{% if related %}
+<section class="related wrap" data-reveal>
+  <div class="section-head"><h2>You may also like</h2></div>
+  <div class="grid grid-4">{% for r in related %}{{ product_card(r, site, loop.index0) }}{% endfor %}</div>
+</section>
+{% endif %}
 {% endblock %}
