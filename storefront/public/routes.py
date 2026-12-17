@@ -46,11 +46,10 @@ def _product_dict(site, p: Product) -> dict:
     }
 
 
-def _store_data(site, products: list[Product], complete: bool) -> dict:
-    """complete=True when every visible product is on the page (the bag may then drop unknown ids)."""
+def _store_data(site, products: list[Product]) -> dict:
+    """Every visible product, so the bag can price and show all its lines on any page."""
     return {
         "products": [_product_dict(site, p) for p in products],
-        "complete": complete,
         "currency": site.currency_symbol,
         "store": site.store_name,
         "whatsapp": site.raw("whatsapp"),
@@ -67,7 +66,7 @@ def home():
         "public/home.html",
         categories=categories,
         products=products,
-        store_data=_store_data(site, products, complete=True),
+        store_data=_store_data(site, products),
         faqs=faqs,
     )
 
@@ -100,7 +99,7 @@ def product(ref: str):
         product=p,
         related=related,
         abs_images=[request.url_root.rstrip("/") + img.media.url for img in p.images],
-        store_data=_store_data(site, [p, *related], complete=False),
+        store_data=_store_data(site, _catalogue()[1]),
     )
 
 
