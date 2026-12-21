@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "python -m compileall -q storefront migrations wsgi.py && python vercel_build.py"
+  },
+  "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30"
+  }
+}
