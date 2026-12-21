@@ -14,14 +14,14 @@ log = logging.getLogger("storefront.security")
 
 
 def client_ip() -> str:
-    # ProxyFix(x_for=1) has already replaced remote_addr with the address Render's proxy saw.
+    # ProxyFix(x_for=1) has already replaced remote_addr with the client address Vercel's edge reports.
     return (request.remote_addr or "")[:64]
 
 
 def rate_limited(bucket: str, limit: int, window_seconds: int) -> bool:
     """Record one attempt in `bucket`; True if the limit for the window is now exceeded.
 
-    Stored in the database so the limit holds across every gunicorn worker.
+    Stored in the database so the limit holds across every server instance.
     """
     now = utcnow()
     since = now - timedelta(seconds=window_seconds)

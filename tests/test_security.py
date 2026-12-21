@@ -107,3 +107,47 @@ def test_production_requires_allowed_hosts(monkeypatch):
         assert "ALLOWED_HOSTS" in str(e)
     else:
         raise AssertionError("expected RuntimeError")
+
+
+def test_vercel_deploys_are_production(monkeypatch):
+    from storefront.config import _is_production
+    monkeypatch.delenv("STOREFRONT_ENV", raising=False)
+    for env, expected in (("production", True), ("preview", True), ("development", False), ("", False)):
+        monkeypatch.setenv("VERCEL_ENV", env)
+        assert _is_production() is expected, env
+
+
+def test_allowed_hosts_include_vercel_production_domain(monkeypatch):
+    from storefront.config import _allowed_hosts
+    monkeypatch.setenv("ALLOWED_HOSTS", "MyShop.com, www.myshop.com")
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "myshop-store.vercel.app")
+    assert _allowed_hosts() == ["myshop.com", "www.myshop.com", "myshop-store.vercel.app"]
+    monkeypatch.delenv("ALLOWED_HOSTS")
+    assert _allowed_hosts() == ["myshop-store.vercel.app"]
+    monkeypatch.delenv("VERCEL_PROJECT_PRODUCTION_URL")
+    assert _allowed_hosts() == []
+
+
+def test_upload_limit_fits_vercel(monkeypatch):
+    from storefront.config import _upload_limit_bytes
+    monkeypatch.delenv("MAX_UPLOAD_MB", raising=False)
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert _upload_limit_bytes() == 16 * 1024 * 1024
+    monkeypatch.setenv("VERCEL", "1")
+    assert _upload_limit_bytes() == 4 * 1024 * 1024  # Vercel rejects request bodies over 4.5 MB
+    monkeypatch.setenv("MAX_UPLOAD_MB", "8")
+    assert _upload_limit_bytes() == 8 * 1024 * 1024
+
+
+def test_admin_pages_expose_upload_limit(app, admin):
+    html = admin.get("/admin/").get_data(as_text=True)
+    assert f'data-upload-limit="{app.config["MAX_CONTENT_LENGTH"]}"' in html
+
+
+def test_no_folder_named_public():
+    """Vercel leaves folders named `public` out of the Python bundle, so the app must not have one."""
+    from pathlib import Path
+
+    import storefront
+    root = Path(storefront.__file__).parent
+    assert not [p for p in root.rglob("public") if p.is_dir()]

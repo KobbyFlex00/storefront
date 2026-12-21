@@ -61,7 +61,7 @@ You get one login that works in **every** client store, so you can fix things re
    flask superadmin-setup
    ```
    It prints three values and a setup key for your authenticator app (Google Authenticator, Authy, 1Password…).
-2. Paste the same `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD_HASH` and `SUPERADMIN_TOTP_SECRET` into **each** store's Render environment. Only a hash of your password is stored, never the password itself.
+2. Paste the same `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD_HASH` and `SUPERADMIN_TOTP_SECRET` into **each** store's Vercel environment variables. Only a hash of your password is stored, never the password itself.
 3. Sign in at `https://<store>/admin` with your support username, password and the 6-digit code. You'll see **Support tools** in the menu.
 
 Being open with clients: the owner's **Account** page says that support access exists, and every support sign-in and action shows up in their **Security log**. Mention it in your service agreement.
@@ -70,27 +70,39 @@ To revoke access to a store, delete the three variables there and redeploy. To c
 ## Paystack (card + Mobile Money)
 
 1. The client creates a Paystack account (paystack.com) for their business and gives you their **secret key**. Use `sk_test_…` first, then `sk_live_…`.
-2. Set `PAYSTACK_SECRET_KEY` in that store's Render environment.
+2. Set `PAYSTACK_SECRET_KEY` in that store's Vercel environment variables.
 3. In the Paystack dashboard → Settings → API Keys & Webhooks, set the **webhook URL** to `https://<store-domain>/paystack/webhook`.
 4. The store currency must be GHS, NGN, KES, ZAR or USD (Admin → Look & content → Brand). The owner can switch online payment off under **Payments**. WhatsApp ordering always stays available.
 5. Paid orders appear under **Orders** (and are emailed to the owner if SMTP is set).
 
 Money goes straight from Paystack to the client's bank or MoMo account. The store never sees card details.
 
+## Hosting: Vercel + Neon
+
+Each client store is one **Vercel project** (runs the app) plus one **Neon database** (stores everything, photos included).
+- **Neon free plan**: plenty for a small shop, and it never deletes or pauses your data.
+- **Vercel**: the free Hobby plan is for personal, non-commercial use, so it's fine for building and showing demos. Once you are paid for client stores, use **Vercel Pro** ($20/month for your account, covering all your client projects).
+- The site doesn't "sleep": a visitor never waits for a server to wake up.
+- **Upload limit**: Vercel accepts at most 4.5 MB per request, so the admin shrinks photos in the browser before uploading (the server re-encodes them anyway). Hero videos must be under 4 MB.
+
 ## New client in 10 minutes
 
-1. **Database**: in Neon, create a project (or a branch) for the client. Copy the *pooled* and *direct* connection strings.
-2. **Deploy**: in Render, go to **New → Blueprint** and pick this repo. When asked, paste:
+1. **Database**: in Neon, create a project for the client. From **Connect**, copy the *pooled* connection string (host contains `-pooler`) and the *direct* one.
+2. **Project**: in Vercel, go to **Add New → Project** and import this GitHub repo. Vercel detects Flask by itself.
+3. **Environment variables** (in the import screen, or later under **Settings → Environment Variables**; tick **Production** only):
    - `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct)
+   - `SECRET_KEY`: a long random value. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`
    - `ADMIN_USERNAME` and a long `ADMIN_PASSWORD`
-   - `ALLOWED_HOSTS` (required): the client's domain(s) plus the `.onrender.com` hostname Render gives you
    - Your three `SUPERADMIN_*` values (same in every store)
    - The client's `PAYSTACK_SECRET_KEY` (optional; see above)
    - Optional `SMTP_*` to email enquiries (a Gmail app password works)
-3. **Brand it**: sign in at `/admin` → **Look & content**, and set the name, logo, colours, fonts, hero, WhatsApp number and socials.
-4. **Products**: add categories, then products with photos. *(Optional: `flask seed-demo` in Render's Shell gives a finished-looking demo for a sales pitch. Delete the demo products before handing over.)*
-5. **Domain**: add the client's custom domain in Render → Settings → Custom Domains.
-6. Ask the client to change their password under **Account**.
+4. **Deploy**. Each production deploy first updates the database (`flask db upgrade`) and creates the owner login, then goes live. If a step fails, the build fails and the old version stays live.
+5. **Brand it**: sign in at `https://<project>.vercel.app/admin` → **Look & content**, and set the name, logo, colours, fonts, hero, WhatsApp number and socials.
+6. **Products**: add categories, then products with photos. *(Optional demo for a sales pitch: on your computer, run `flask seed-demo` with `DATABASE_URL` set to the client's direct Neon URL. Delete the demo products before handing over.)*
+7. **Domain**: add the client's domain under **Settings → Domains**, then set `ALLOWED_HOSTS` to it (e.g. `myshop.com,www.myshop.com`) and redeploy. The `.vercel.app` production address is allowed automatically; any other address gets a 400.
+8. Ask the client to change their password under **Account**.
+
+Production settings (secure cookies, HSTS, required `SECRET_KEY`) switch on automatically on Vercel. Preview deployments of other branches never touch the database schema.
 
 ### Reusing a store as a template
 
@@ -111,8 +123,8 @@ Export copies settings, categories, products, FAQ and photos (never logins or en
 
 ## Stack
 
-Flask · SQLAlchemy/Alembic · Flask-Login · Flask-WTF (CSRF) · Pillow · Postgres (Neon) or SQLite locally · Render.
-Uploaded images and videos are stored in the database, so a store has no external file storage to manage. Render's disk is wiped on every deploy.
+Flask · SQLAlchemy/Alembic · Flask-Login · Flask-WTF (CSRF) · Pillow · Postgres (Neon) or SQLite locally · Vercel.
+Uploaded images and videos are stored in the database, so a store has no external file storage to manage (Vercel functions have no lasting disk).
 
 ## Roadmap ideas
 

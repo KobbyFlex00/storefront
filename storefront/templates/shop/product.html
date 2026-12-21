@@ -1,5 +1,5 @@
-{% extends "public/_layout.html" %}
-{% from "public/_macros.html" import icon, gallery, product_card with context %}
+{% extends "shop/_layout.html" %}
+{% from "shop/_macros.html" import icon, gallery, product_card with context %}
 {% set p = product %}
 {% set urls = p.images|map(attribute='media')|map(attribute='url')|list %}
 {% block title %}{{ p.name }} · {{ site.store_name }}{% endblock %}

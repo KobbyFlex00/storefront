@@ -50,7 +50,7 @@ def register_cli(app):
         if problem := password_problem(password, username):
             raise click.ClickException(problem)
         secret = totp.new_secret()
-        click.echo("\nAdd these to EVERY store's environment (Render -> Environment):\n")
+        click.echo("\nAdd these to EVERY store's environment (Vercel: Settings, Environment Variables):\n")
         click.echo(f"SUPERADMIN_USERNAME={username}")
         click.echo(f"SUPERADMIN_PASSWORD_HASH={generate_password_hash(password, method='scrypt')}")
         click.echo(f"SUPERADMIN_TOTP_SECRET={secret}")

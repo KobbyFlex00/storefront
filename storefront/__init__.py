@@ -27,7 +27,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     if app.config.get("PRODUCTION") and app.debug:
         raise RuntimeError("Never run with debug mode in production")
 
-    # Render terminates TLS at its proxy; trust exactly one hop of forwarded headers.
+    # Vercel terminates TLS at its edge and overwrites X-Forwarded-For with the real client IP;
+    # trust exactly one hop of forwarded headers.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
@@ -45,8 +46,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from .cli import register_cli
     from .media import bp as media_bp
     from .payments import bp as payments_bp
-    from .public.routes import bp as public_bp
     from .security import init_security
+    from .shop.routes import bp as public_bp
     from .site import get_site
 
     init_security(app)
