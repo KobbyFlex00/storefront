@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "flask",
   "buildCommand": "python vercel_build.py",
   "functions": {
     "wsgi.py": {
       "maxDuration": 30,
-      "excludeFiles": "{tests/**,docs/**,.env.example,requirements-dev.txt,ruff.toml}"
+      "excludeFiles": "{tests/**,docs/**,node_modules/**,.env.example,requirements-dev.txt,ruff.toml,neon.ts,package.json,package-lock.json}"
     }
   }
 }

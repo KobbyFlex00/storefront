@@ -151,3 +151,40 @@ def test_no_folder_named_public():
     import storefront
     root = Path(storefront.__file__).parent
     assert not [p for p in root.rglob("public") if p.is_dir()]
+
+
+def test_neon_pooler_settings(monkeypatch):
+    from storefront.config import _database_url, _engine_options
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@ep-x-pooler.example.neon.tech/neondb?sslmode=require")
+    url = _database_url()
+    assert url.startswith("postgresql+psycopg://")
+    # PgBouncer in transaction mode can't keep server-side prepared statements between transactions.
+    assert _engine_options(url)["connect_args"] == {"prepare_threshold": None}
+    assert "connect_args" not in _engine_options("sqlite:///x.db")
+
+
+def test_engine_options_follow_final_uri(app):
+    # The test app runs on SQLite even when .env names a Neon database.
+    assert "connect_args" not in app.config["SQLALCHEMY_ENGINE_OPTIONS"]
+    assert app.config["SQLALCHEMY_ENGINE_OPTIONS"]["pool_pre_ping"] is True
+
+
+def test_app_on_postgres_disables_prepared_statements(monkeypatch):
+    import psycopg
+    import pytest
+
+    from storefront import create_app
+    from storefront.extensions import db
+
+    seen = {}
+
+    def fake_connect(*args, **kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("stop before the network")
+
+    monkeypatch.setattr(psycopg, "connect", fake_connect)
+    pg = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "postgresql+psycopg://u:p@ep-x-pooler.example/neondb"})
+    with pg.app_context(), pytest.raises(RuntimeError):
+        db.engine.connect()
+    # What the app's engine hands psycopg, not only what the config says.
+    assert "prepare_threshold" in seen and seen["prepare_threshold"] is None

@@ -10,7 +10,7 @@ load_dotenv(os.path.join(_ROOT, ".env"))
 from flask import Flask, render_template  # noqa: E402
 from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
-from .config import Config  # noqa: E402
+from .config import Config, _engine_options  # noqa: E402
 from .extensions import csrf, db, login_manager, migrate  # noqa: E402
 
 
@@ -19,6 +19,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     app.config.from_object(Config)
     if config_overrides:
         app.config.update(config_overrides)
+    app.config.setdefault("SQLALCHEMY_ENGINE_OPTIONS", _engine_options(app.config["SQLALCHEMY_DATABASE_URI"]))
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY must be set when STOREFRONT_ENV=production")
     if app.config.get("PRODUCTION") and not app.config.get("ALLOWED_HOSTS"):

@@ -13,6 +13,16 @@ def _database_url(name: str = "DATABASE_URL") -> str:
     return url
 
 
+def _engine_options(url: str) -> dict:
+    # Free Postgres tiers (Neon) suspend idle connections, so check them before use.
+    options: dict = {"pool_pre_ping": True, "pool_recycle": 280}
+    if url.startswith("postgresql+psycopg://"):
+        # Neon's pooled URL goes through PgBouncer in transaction mode, where a server-side prepared
+        # statement can land on another backend. psycopg 3 prepares repeated queries by default; turn it off.
+        options["connect_args"] = {"prepare_threshold": None}
+    return options
+
+
 def _is_production() -> bool:
     # A deployed Vercel site (production or preview) always runs with production settings.
     return os.environ.get("STOREFRONT_ENV", "development") == "production" or os.environ.get("VERCEL_ENV") in (
@@ -48,8 +58,7 @@ class Config:
     MIGRATIONS_DATABASE_URI = (
         _database_url("DATABASE_URL_UNPOOLED") if os.environ.get("DATABASE_URL_UNPOOLED") else None
     )
-    # Free Postgres tiers (Neon) suspend idle connections, so check them before use.
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
+    # SQLALCHEMY_ENGINE_OPTIONS is set in create_app from the final URI (see _engine_options).
 
     # Session / cookie hardening (OWASP A02, A07).
     SESSION_COOKIE_HTTPONLY = True
